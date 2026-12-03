@@ -72,7 +72,7 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@connectrpc/connect": "^2.3.0",
     "@connectrpc/connect-web": "^2.3.0",
-    "@emotion/css": "11.10.6",
+    "@emotion/css": "11.13.5",
     "@grafana/data": "13.2.4",
     "@grafana/i18n": "13.2.4",
     "@grafana/runtime": "13.2.4",
