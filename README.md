@@ -134,3 +134,9 @@ It is not affiliated with or endorsed by Grafana Labs.
   `allow_loading_unsigned_plugins = opslogix-collectorfleetmanager-app` under `[plugins]`.
 - **Look:** the screens follow the same layout so the workflow is familiar, but the wording, logo,
   icons and colours are CollectorFleetManager's own.
+
+## License
+
+CollectorFleetManager is licensed under the [GNU Affero General Public License v3.0](LICENSE).
+The files under [`proto/`](proto/) that come from Grafana Labs keep their original Apache-2.0
+license; see [`proto/LICENSE`](proto/LICENSE) and [`proto/NOTICE.md`](proto/NOTICE.md).
