@@ -1,0 +1,14 @@
+apiVersion: 1
+
+apps:
+  - type: 'opslogix-collectorfleetmanager-app'
+    org_id: 1
+    disabled: false
+    jsonData:
+      metricsDatasourceUid: cfm-prometheus
+      logsDatasourceUid: cfm-loki
+      # The dev collectors run in the same compose network as these endpoints.
+      metricsWriteUrl: http://prometheus:9090/api/v1/write
+      logsWriteUrl: http://loki:3100/loki/api/v1/push
+      publicUrl: http://grafana:3000
+      unhealthyAfterSeconds: 120

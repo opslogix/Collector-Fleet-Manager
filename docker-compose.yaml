@@ -1,0 +1,52 @@
+services:
+  grafana:
+    extends:
+      file: .config/docker-compose-base.yaml
+      service: grafana
+    volumes:
+      - ./dev/grafana/grafana.ini:/etc/grafana/grafana.ini:ro
+    environment:
+      CFM_DATA_PATH: /var/lib/grafana/collectorfleetmanager
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./dev/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - 9090:9090
+
+  loki:
+    image: grafana/loki:3.5.3
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - 3100:3100
+
+  # Two collectors that register with CollectorFleetManager on start-up.
+  alloy-prod:
+    image: grafana/alloy:v1.10.2
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    environment:
+      FLEET_COLLECTOR_ID: alloy-prod-1
+      FLEET_ENV: production
+    volumes:
+      - ./dev/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    ports:
+      - 12345:12345
+    depends_on: [grafana]
+    restart: on-failure
+
+  alloy-dev:
+    image: grafana/alloy:v1.10.2
+    command: run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    environment:
+      FLEET_COLLECTOR_ID: alloy-dev-1
+      FLEET_ENV: development
+    volumes:
+      - ./dev/alloy/config.alloy:/etc/alloy/config.alloy:ro
+    ports:
+      - 12346:12345
+    depends_on: [grafana]
+    restart: on-failure

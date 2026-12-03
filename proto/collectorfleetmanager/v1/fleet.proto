@@ -1,0 +1,178 @@
+// Copyright 2026 Opslogix. Licensed under the Apache License, Version 2.0.
+
+syntax = "proto3";
+
+// CollectorFleetManager's own API. It holds the calls the plugin UI needs on top
+// of the public Fleet Management API (collector.v1/v2 and pipeline.v1/v2,
+// which are vendored unchanged from Grafana Labs' Apache-2.0 repositories).
+package collectorfleetmanager.v1;
+
+import "collector/v1/collector.proto";
+import "collector/v2/collector.proto";
+import "google/protobuf/timestamp.proto";
+import "pipeline/v2/pipeline.proto";
+
+service FleetService {
+  // RemoveCollectors deletes every collector in a selection.
+  rpc RemoveCollectors(CollectorSelection) returns (SelectionOutcome);
+
+  // EditCollectors applies attribute operations to every collector in a selection.
+  rpc EditCollectors(EditCollectorsRequest) returns (SelectionOutcome);
+
+  // RenderConfig returns the configuration the server would send a collector now.
+  rpc RenderConfig(RenderConfigRequest) returns (RenderConfigResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // GetCollectorRuntime returns what a collector last reported about itself.
+  rpc GetCollectorRuntime(GetCollectorRuntimeRequest) returns (CollectorRuntime) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ListAssignedPipelines returns the pipelines whose matchers select a collector.
+  rpc ListAssignedPipelines(ListAssignedPipelinesRequest) returns (ListAssignedPipelinesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // CheckPipeline validates pipeline contents without saving anything.
+  rpc CheckPipeline(CheckPipelineRequest) returns (CheckPipelineResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // ListHistory pages through pipeline revisions, newest first.
+  rpc ListHistory(ListHistoryRequest) returns (ListHistoryResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // GetHistoryEntry returns one pipeline revision.
+  rpc GetHistoryEntry(GetHistoryEntryRequest) returns (HistoryEntry) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+
+  // GetFleetSummary returns the counts shown on the Overview tab.
+  rpc GetFleetSummary(GetFleetSummaryRequest) returns (FleetSummary) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// A set of collectors chosen with a filter rather than by listing IDs.
+message CollectorSelection {
+  collector.v2.ListCollectorsFilter filter = 1;
+  // Collectors to leave out even though the filter selects them.
+  repeated string skip_ids = 2;
+  // When set, the call fails unless the selection has exactly this many
+  // collectors, so a change that raced with new registrations is not applied.
+  optional int32 expected_total = 3;
+}
+
+message EditCollectorsRequest {
+  CollectorSelection selection = 1;
+  repeated collector.v2.Operation ops = 2;
+}
+
+message SelectionOutcome {
+  int32 affected = 1;
+}
+
+message RenderConfigRequest {
+  string collector_id = 1;
+}
+
+message RenderConfigResponse {
+  string config = 1;
+  string hash = 2;
+}
+
+message GetCollectorRuntimeRequest {
+  string collector_id = 1;
+}
+
+message CollectorRuntime {
+  // healthy, warning, error, or empty when the collector never checked in.
+  string health = 1;
+  google.protobuf.Timestamp last_seen = 2;
+  collector.v1.RemoteConfigStatus config_status = 3;
+  collector.v1.EffectiveConfig running_config = 4;
+}
+
+message ListAssignedPipelinesRequest {
+  string collector_id = 1;
+  // When set, only pipelines with this enabled state are returned.
+  optional bool enabled = 2;
+}
+
+message ListAssignedPipelinesResponse {
+  repeated pipeline.v2.Pipeline pipelines = 1;
+}
+
+message CheckPipelineRequest {
+  string contents = 1;
+  pipeline.v2.ConfigType config_type = 2;
+  // Optional: also check the pipeline name and matchers when set.
+  string name = 3;
+  repeated string matchers = 4;
+}
+
+message CheckPipelineResponse {
+  bool ok = 1;
+  repeated Diagnostic diagnostics = 2;
+}
+
+// A problem found in pipeline contents. Positions are 1-based; zero means unknown.
+message Diagnostic {
+  string message = 1;
+  int32 line = 2;
+  int32 column = 3;
+  int32 end_line = 4;
+  int32 end_column = 5;
+}
+
+message ListHistoryRequest {
+  // Limits the history to one pipeline; empty means all pipelines.
+  string pipeline_id = 1;
+  google.protobuf.Timestamp since = 2;
+  google.protobuf.Timestamp until = 3;
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ListHistoryResponse {
+  repeated HistoryEntry revisions = 1;
+  string next_page_token = 2;
+}
+
+message GetHistoryEntryRequest {
+  string revision_id = 1;
+}
+
+// One saved change to a pipeline: the public PipelineRevision plus who made it.
+message HistoryEntry {
+  string revision_id = 1;
+  pipeline.v2.Pipeline snapshot = 2;
+  google.protobuf.Timestamp created_at = 3;
+  pipeline.v2.PipelineRevision.Operation operation = 4;
+  // Login of the Grafana user (or service account) that made the change.
+  string author = 5;
+}
+
+message GetFleetSummaryRequest {}
+
+message FleetSummary {
+  int32 collectors = 1;
+  map<string, int32> collectors_by_health = 2;
+  map<string, int32> collectors_by_type = 3;
+  map<string, int32> collectors_by_version = 4;
+  map<string, int32> collectors_by_os = 5;
+  int32 collectors_in_sync = 6;
+  int32 collectors_out_of_sync = 7;
+  int32 pipelines = 8;
+  Quota collector_quota = 9;
+  Quota pipeline_quota = 10;
+}
+
+message Quota {
+  int32 used = 1;
+  // Zero means unlimited.
+  int32 limit = 2;
+}

@@ -1,0 +1,11 @@
+// Local bootstrap configuration for a dev collector. Everything else arrives
+// from CollectorFleetManager through the remotecfg block.
+remotecfg {
+	url            = "http://grafana:3000/api/plugins/opslogix-collectorfleetmanager-app/resources"
+	id             = sys.env("FLEET_COLLECTOR_ID")
+	poll_frequency = "15s"
+	attributes     = {
+		"env"  = sys.env("FLEET_ENV"),
+		"team" = "platform",
+	}
+}

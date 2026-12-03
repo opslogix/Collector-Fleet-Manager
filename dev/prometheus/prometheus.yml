@@ -1,0 +1,4 @@
+global:
+  scrape_interval: 15s
+# Collector self-monitoring metrics arrive by remote_write.
+scrape_configs: []

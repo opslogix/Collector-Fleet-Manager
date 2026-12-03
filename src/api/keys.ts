@@ -1,0 +1,21 @@
+/** React Query keys, grouped so mutations can invalidate whole families. */
+export const queryKeys = {
+  pipelines: ['pipelines'] as const,
+  pipelineList: (params: unknown) => ['pipelines', 'list', params] as const,
+  pipelineCount: (params: unknown) => ['pipelines', 'count', params] as const,
+  pipeline: (id: string) => ['pipelines', 'get', id] as const,
+  matchingPipelines: (params: unknown) => ['pipelines', 'matching', params] as const,
+  revisions: ['revisions'] as const,
+  revisionList: (params: unknown) => ['revisions', 'list', params] as const,
+  revision: (id: string) => ['revisions', 'get', id] as const,
+  collectors: ['collectors'] as const,
+  collectorList: (params: unknown) => ['collectors', 'list', params] as const,
+  collectorCount: (params: unknown) => ['collectors', 'count', params] as const,
+  collector: (id: string) => ['collectors', 'get', id] as const,
+  collectorState: (id: string) => ['collectors', 'state', id] as const,
+  collectorConfig: (id: string) => ['collectors', 'config', id] as const,
+  collectorAttributes: ['collectors', 'attributes'] as const,
+  summary: ['tenant', 'summary'] as const,
+  limits: ['tenant', 'limits'] as const,
+  info: ['info'] as const,
+};

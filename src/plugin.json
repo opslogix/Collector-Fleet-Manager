@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grafana/grafana/main/docs/sources/developers/plugins/plugin.schema.json",
+  "type": "app",
+  "name": "CollectorFleetManager",
+  "id": "opslogix-collectorfleetmanager-app",
+  "backend": true,
+  "executable": "gpx_collectorfleetmanager",
+  "info": {
+    "keywords": ["fleet management", "alloy", "remote configuration", "collector", "opentelemetry"],
+    "description": "Self-hosted fleet management for Grafana OSS: track your Alloy collectors and push configuration to them remotely.",
+    "author": {
+      "name": "Opslogix"
+    },
+    "logos": {
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
+    },
+    "links": [
+      { "name": "Alloy remotecfg", "url": "https://grafana.com/docs/alloy/latest/reference/config-blocks/remotecfg/" }
+    ],
+    "screenshots": [],
+    "version": "%VERSION%",
+    "updated": "%TODAY%"
+  },
+  "includes": [
+    {
+      "type": "page",
+      "name": "Fleet Management",
+      "path": "/a/%PLUGIN_ID%/fleet-management",
+      "role": "Viewer",
+      "addToNav": true,
+      "defaultNav": true
+    },
+    {
+      "type": "page",
+      "icon": "cog",
+      "name": "Configuration",
+      "path": "/plugins/%PLUGIN_ID%",
+      "role": "Admin",
+      "addToNav": true
+    }
+  ],
+  "dependencies": {
+    "grafanaDependency": ">=13.2.0",
+    "plugins": []
+  }
+}
