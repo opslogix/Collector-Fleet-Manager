@@ -138,7 +138,7 @@ func (s *Store) ListNetworkScans(ctx context.Context) ([]*NetworkScan, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*NetworkScan
 	for rows.Next() {
 		n, err := scanNetworkScan(rows)
@@ -220,7 +220,7 @@ func (s *Store) ListNetworkDevices(ctx context.Context) ([]*NetworkDevice, error
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*NetworkDevice
 	for rows.Next() {
 		d, err := scanDevice(rows)
@@ -371,7 +371,7 @@ func (s *Store) ListNetworkNeighbors(ctx context.Context, address string) ([]*Ne
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*NetworkNeighbor
 	for rows.Next() {
 		var n NetworkNeighbor
