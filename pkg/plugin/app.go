@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/grafana/grafana-plugin-sdk-go/backend/instancemgmt"
 	"github.com/grafana/grafana-plugin-sdk-go/backend/log"
 	"github.com/grafana/grafana-plugin-sdk-go/backend/resource/httpadapter"
+	"github.com/grafana/grafana-plugin-sdk-go/config"
 
 	"github.com/opslogix/collectorfleetmanager/pkg/api"
 	"github.com/opslogix/collectorfleetmanager/pkg/fleet"
@@ -115,10 +117,7 @@ func NewApp(ctx context.Context, settings backend.AppInstanceSettings) (instance
 			return nil, fmt.Errorf("parse plugin settings: %w", err)
 		}
 	}
-	orgID := int64(1)
-	if pc := backend.PluginConfigFromContext(ctx); pc.OrgID > 0 {
-		orgID = pc.OrgID
-	}
+	orgID := orgIDFromNamespace(backend.PluginConfigFromContext(ctx).Namespace)
 	dbPath := filepath.Join(dataDir(s), fmt.Sprintf("org_%d.db", orgID))
 	st, err := store.Open(dbPath)
 	if err != nil {
@@ -158,12 +157,24 @@ func (a *App) networkEndpoints(context.Context) network.Endpoints {
 	}
 }
 
+// orgIDFromNamespace maps a Grafana namespace to the org whose database the
+// instance uses: "default" is org 1, "org-N" is org N, and a Cloud stack
+// ("stacks-N") has a single org, 1. The number keeps existing org_N.db files.
+func orgIDFromNamespace(ns string) int64 {
+	if n, ok := strings.CutPrefix(ns, "org-"); ok {
+		if id, err := strconv.ParseInt(n, 10, 64); err == nil && id > 0 {
+			return id
+		}
+	}
+	return 1
+}
+
 // ingestURL is the discovery report endpoint as collectors reach it. The
 // background loop has no request context, so it is worked out once here.
 func ingestURL(ctx context.Context, s Settings) string {
 	base := s.PublicURL
 	if base == "" {
-		if cfg := backend.GrafanaConfigFromContext(ctx); cfg != nil {
+		if cfg := config.GrafanaConfigFromContext(ctx); cfg != nil {
 			base, _ = cfg.AppURL()
 		}
 	}

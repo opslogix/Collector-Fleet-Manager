@@ -47,3 +47,19 @@ func TestGetConfigOverConnectGet(t *testing.T) {
 		t.Fatal("expected a config hash")
 	}
 }
+
+func TestOrgIDFromNamespace(t *testing.T) {
+	for ns, want := range map[string]int64{
+		"":           1,
+		"default":    1,
+		"org-1":      1,
+		"org-7":      7,
+		"org-x":      1,
+		"org-0":      1,
+		"stacks-123": 1,
+	} {
+		if got := orgIDFromNamespace(ns); got != want {
+			t.Errorf("orgIDFromNamespace(%q) = %d, want %d", ns, got, want)
+		}
+	}
+}

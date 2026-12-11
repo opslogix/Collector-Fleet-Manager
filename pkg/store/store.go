@@ -211,7 +211,7 @@ func (s *Store) ListPipelines(ctx context.Context) ([]*Pipeline, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*Pipeline
 	for rows.Next() {
 		p, err := scanPipeline(rows)
@@ -357,7 +357,7 @@ func (s *Store) ListRevisions(ctx context.Context, f RevisionFilter, offset, lim
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*Revision
 	for rows.Next() {
 		r, err := scanRevision(rows)
@@ -448,7 +448,7 @@ func (s *Store) ListCollectors(ctx context.Context) ([]*Collector, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []*Collector
 	for rows.Next() {
 		c, err := scanCollector(rows)

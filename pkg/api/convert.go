@@ -241,9 +241,9 @@ func collectorToV1(c *store.Collector) *collectorv1.Collector {
 		Id:                 c.ID,
 		Name:               c.Name,
 		RemoteAttributes:   c.RemoteAttributes,
-		AttributeOverrides: c.RemoteAttributes,
+		AttributeOverrides: c.RemoteAttributes, //nolint:staticcheck // kept for clients that read the deprecated field
 		LocalAttributes:    c.LocalAttributes,
-		Attributes:         attrs,
+		Attributes:         attrs, //nolint:staticcheck // kept for clients that read the deprecated field
 		CreatedAt:          ts(c.CreatedAt),
 		UpdatedAt:          ts(c.UpdatedAt),
 		Enabled:            ptr(c.Enabled),

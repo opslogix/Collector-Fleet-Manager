@@ -215,8 +215,9 @@ type CollectorV1 struct {
 func (h *CollectorV1) GetConfig(ctx context.Context, r *connect.Request[collectorv1.GetConfigRequest]) (*connect.Response[collectorv1.GetConfigResponse], error) {
 	m := r.Msg
 	local := m.LocalAttributes
-	if len(local) == 0 && len(m.Attributes) > 0 { // deprecated field from older Alloy releases
-		local = m.Attributes
+	// Older Alloy releases send the deprecated Attributes field.
+	if len(local) == 0 && len(m.Attributes) > 0 { //nolint:staticcheck // read for older collectors
+		local = m.Attributes //nolint:staticcheck // read for older collectors
 	}
 	req := fleet.PollRequest{ID: m.GetId(), Local: local, Hash: m.GetHash()}
 	if m.RemoteConfigStatus != nil {
@@ -285,7 +286,7 @@ func collectorFromV1(c *collectorv1.Collector) (*store.Collector, bool, error) {
 	}
 	remote := c.RemoteAttributes
 	if len(remote) == 0 {
-		remote = c.AttributeOverrides
+		remote = c.AttributeOverrides //nolint:staticcheck // still sent by older clients
 	}
 	out := &store.Collector{
 		ID: c.GetId(), Name: c.GetName(), LocalAttributes: nonNil(c.LocalAttributes), RemoteAttributes: nonNil(remote),
@@ -374,6 +375,7 @@ func (h *CollectorV1) ListCollectorAttributes(ctx context.Context, _ *connect.Re
 		merged[k] = append(merged[k], v...)
 	}
 	return connect.NewResponse(&collectorv1.ListCollectorAttributesResponse{
+		//nolint:staticcheck // filled for clients that still read the deprecated field
 		Attributes: attributeValues(merged, mk), AttributeOverrides: attributeValues(remote, mk), LocalAttributes: attributeValues(local, mk),
 	}), nil
 }

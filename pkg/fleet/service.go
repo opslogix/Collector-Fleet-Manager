@@ -500,9 +500,10 @@ func (s *Service) MatchingPipelinesFor(ctx context.Context, id string, local, re
 		return nil, err
 	}
 	ct := int32(0)
-	if configType == ConfigTypeOtel {
+	switch configType {
+	case ConfigTypeOtel:
 		ct = CollectorTypeOtel
-	} else if configType == ConfigTypeAlloy {
+	case ConfigTypeAlloy:
 		ct = CollectorTypeAlloy
 	}
 	return MatchingPipelines(all, MatchingAttributes(id, local, remote), ct, onlyEnabled), nil
