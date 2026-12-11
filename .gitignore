@@ -61,6 +61,7 @@ Thumbs.db
 # Secrets and local environment
 .env
 .env.*
+secrets.txt
 *.pem
 *.key
 *.p12
