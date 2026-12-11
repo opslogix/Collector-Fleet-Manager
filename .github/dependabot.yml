@@ -16,6 +16,10 @@ updates:
     ignore:
       - dependency-name: 'eslint'
         update-types: ['version-update:semver-major']
+      # Grafana and @grafana/scenes use react-router-dom 6 and share it with
+      # plugins at runtime; remove this once Grafana moves to 7.
+      - dependency-name: 'react-router-dom'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore'
       include: 'scope'
