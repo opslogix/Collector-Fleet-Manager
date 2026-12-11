@@ -12,7 +12,8 @@
     "e2e": "playwright test",
     "server": "docker compose up --build",
     "snmpsim:build": "cd dev/snmpsim && CGO_ENABLED=0 go build -o bin/snmpsim .",
-    "sign": "sign-plugin"
+    "sign": "sign-plugin",
+    "screenshots": "node scripts/readme-screenshots.cjs"
   },
   "author": "Opslogix",
   "license": "AGPL-3.0-only",
