@@ -11,6 +11,11 @@ updates:
       exclude:
         - '@grafana/plugin-e2e'
     open-pull-requests-limit: 5
+    # ESLint 10 cannot be installed until @grafana/eslint-config (via
+    # eslint-plugin-react) supports it; remove this once it does.
+    ignore:
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'chore'
       include: 'scope'
