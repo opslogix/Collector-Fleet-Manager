@@ -16,6 +16,10 @@ export const CREATE_CONFIGURATION_URL = `${PLUGIN_BASE_URL}/${FLEET_MANAGEMENT_P
 export const UPDATE_CONFIGURATION_URL = `${PLUGIN_BASE_URL}/${FLEET_MANAGEMENT_PATH}/${RC_UPDATE_CONFIGURATION_PATH}`;
 export const PIPELINE_HISTORY_DETAIL_URL = `${PLUGIN_BASE_URL}/${FLEET_MANAGEMENT_PATH}/${RC_PIPELINE_HISTORY_DETAIL_PATH}`;
 export const PIPELINES_HISTORY_URL = `${PLUGIN_BASE_URL}/${FLEET_MANAGEMENT_PATH}/pipelines-history`;
+export const DISCOVERED_HOSTS_PATH = 'discovered-hosts';
+export const DISCOVERED_HOSTS_URL = `${PLUGIN_BASE_URL}/${DISCOVERED_HOSTS_PATH}`;
+export const NETWORK_DEVICES_PATH = 'network-devices';
+export const NETWORK_DEVICES_URL = `${PLUGIN_BASE_URL}/${NETWORK_DEVICES_PATH}`;
 export const CONFIG_PAGE_URL = `/plugins/${PLUGIN_ID}`;
 
 export const FLEET_MANAGEMENT_DOCS_URL = 'https://grafana.com/docs/grafana-cloud/send-data/fleet-management/';

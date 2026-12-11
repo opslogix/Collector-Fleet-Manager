@@ -75,3 +75,6 @@ Thumbs.db
 *.tar.gz
 *.zip
 __debug_bin*
+
+# SNMP simulator build output
+dev/snmpsim/bin/

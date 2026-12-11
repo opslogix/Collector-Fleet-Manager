@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/grafana/grafana-plugin-sdk-go/backend"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/opslogix/collectorfleetmanager/pkg/api"
 	"github.com/opslogix/collectorfleetmanager/pkg/fleet"
+	"github.com/opslogix/collectorfleetmanager/pkg/network"
 	"github.com/opslogix/collectorfleetmanager/pkg/store"
 )
 
@@ -27,6 +29,9 @@ var (
 
 // Settings is the plugin's jsonData.
 type Settings struct {
+	// PublicURL is Grafana's address as collectors reach it.
+	PublicURL string `json:"publicUrl"`
+
 	// DataPath overrides where the SQLite database is stored.
 	DataPath string `json:"dataPath"`
 
@@ -46,13 +51,17 @@ type Settings struct {
 	DisableInactiveCollectorGC bool `json:"disableInactiveCollectorGc"`
 }
 
+const pluginID = "opslogix-collectorfleetmanager-app"
+
 // App is the CollectorFleetManager app instance (one per Grafana org).
 type App struct {
 	backend.CallResourceHandler
-	settings Settings
-	st       *store.Store
-	svc      *fleet.Service
-	cancel   context.CancelFunc
+	settings  Settings
+	st        *store.Store
+	svc       *fleet.Service
+	net       *network.Manager
+	ingestURL string
+	cancel    context.CancelFunc
 }
 
 func dataDir(s Settings) string {
@@ -120,12 +129,16 @@ func NewApp(ctx context.Context, settings backend.AppInstanceSettings) (instance
 	app := &App{settings: s, st: st, svc: fleet.NewService(st, optionsFrom(s))}
 	mux := http.NewServeMux()
 	api.Register(mux, app.svc, app.endpoints)
+	app.ingestURL = ingestURL(ctx, s)
+	app.net = network.NewManager(st, app.svc, app.networkEndpoints)
+	app.net.Register(mux)
 	app.registerRoutes(mux)
 	app.CallResourceHandler = httpadapter.New(withBody(mux))
 
 	bg, cancel := context.WithCancel(context.Background())
 	app.cancel = cancel
 	go app.reconcileLoop(bg)
+	go app.networkLoop(bg)
 	return app, nil
 }
 
@@ -133,6 +146,57 @@ func (a *App) endpoints(context.Context) fleet.SelfMonitoringEndpoints {
 	return fleet.SelfMonitoringEndpoints{
 		PrometheusURL: a.settings.MetricsWriteURL, PrometheusUsername: a.settings.MetricsWriteUsername,
 		LokiURL: a.settings.LogsWriteURL, LokiUsername: a.settings.LogsWriteUsername, OTLPEndpoint: a.settings.OTLPEndpoint,
+	}
+}
+
+// networkEndpoints tells generated discovery pipelines where to report.
+func (a *App) networkEndpoints(context.Context) network.Endpoints {
+	return network.Endpoints{
+		IngestURL:       a.ingestURL,
+		MetricsURL:      a.settings.MetricsWriteURL,
+		MetricsUsername: a.settings.MetricsWriteUsername,
+	}
+}
+
+// ingestURL is the discovery report endpoint as collectors reach it. The
+// background loop has no request context, so it is worked out once here.
+func ingestURL(ctx context.Context, s Settings) string {
+	base := s.PublicURL
+	if base == "" {
+		if cfg := backend.GrafanaConfigFromContext(ctx); cfg != nil {
+			base, _ = cfg.AppURL()
+		}
+	}
+	if base == "" {
+		base = "http://localhost:3000/"
+	}
+	id := backend.PluginConfigFromContext(ctx).PluginID
+	if id == "" {
+		id = pluginID
+	}
+	return strings.TrimRight(base, "/") + "/api/plugins/" + id + "/resources/network/write"
+}
+
+// networkLoop rewrites discovery pipelines whose learned targets changed and
+// prunes stale neighbor rows.
+func (a *App) networkLoop(ctx context.Context) {
+	t := time.NewTicker(30 * time.Second)
+	defer t.Stop()
+	n := 0
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		if err := a.net.FlushDirty(ctx); err != nil && ctx.Err() == nil {
+			log.DefaultLogger.Warn("network discovery pipeline update failed", "error", err)
+		}
+		if n++; n%20 == 0 {
+			if err := a.net.Maintain(ctx); err != nil && ctx.Err() == nil {
+				log.DefaultLogger.Warn("network discovery maintenance failed", "error", err)
+			}
+		}
 	}
 }
 

@@ -56,15 +56,68 @@ whose matchers all match its attributes. A collector's attributes are its local 
 Each pipeline is delivered as a custom component, so its components appear in Alloy as
 `/remotecfg/<pipeline>.default/<component>`.
 
+## Discovered hosts
+
+The **Discovered hosts** section lists the machines and devices behind the targets your collectors
+scrape, similar to the discovered computers view in SCOM. It reads the `up` series from the metrics
+data source set on the plugin configuration page (the collectors' own `job="integrations/alloy"`
+series and network discovery polls are left out) and groups targets by host. The host name comes from a `hostname`, `host` or
+`node` label when there is one, otherwise from `instance` without its scheme, port and path.
+
+Each host gets a status:
+
+| Status | Meaning |
+| --- | --- |
+| Managed | A collector in the Inventory runs on the host. It is matched by collector ID, a host-name attribute, or the `instance` of the collector's self-monitoring metrics. |
+| Unmanaged | Other collectors see the host from the outside, but none runs on it. Network devices and managed databases are always in this group. |
+| Unknown | Only an IP address (or no name) is known, so the host cannot be matched reliably. |
+
+To show which collector found a target, every series needs a `collector_id` label. The built-in
+templates add it through `external_labels` on their `prometheus.remote_write` block. In pipelines
+you write yourself, add the same line:
+
+```alloy
+prometheus.remote_write "default" {
+	endpoint {
+		url = "http://prometheus:9090/api/v1/write"
+	}
+
+	external_labels = {"collector_id" = sys.env("FLEET_COLLECTOR_ID")}
+}
+```
+
+## Network devices
+
+The **Network devices** section keeps an inventory of switches, routers, firewalls and other SNMP
+devices. You define a **discovery**: address ranges, the collector(s) that scan them, and SNMP v2c
+or v3 credentials. The plugin turns it into a remote configuration pipeline
+(`network_discovery_<name>`) with Alloy's `prometheus.exporter.snmp`. The collector polls every
+address for the SNMPv2-MIB system group and, optionally, the LLDP and CDP neighbor tables, and sends
+the answers with `prometheus.remote_write` to the plugin's `/network/write` endpoint. The plugin
+stores the devices in its own database; no metrics backend is needed.
+
+- **Devices** shows each device's vendor (from `sysObjectID`), type, model, location, uptime,
+  status (responding, not responding, neighbor only) and first/last seen. Mark devices
+  **acknowledged** or **ignored**, or forget them.
+- **Neighbors** lists every LLDP/CDP link: which port connects to which device.
+- **Follow neighbors** makes a discovery recursive: management addresses that neighbors report are
+  added as targets (private addresses only, unless you set ranges to follow; at most 256 by default).
+
+Credentials are never stored in Grafana. The pipeline reads them from environment variables on the
+collector, `SNMP_COMMUNITY` by default (v3: `SNMP_USERNAME`, `SNMP_AUTH_PASSWORD`,
+`SNMP_PRIV_PASSWORD`). Results are sent with the `FLEET_API_TOKEN` the collector already uses for
+`remotecfg`; a Viewer service account token is enough. A discovery must have matchers, because every
+matching collector polls all its addresses. At most 1024 addresses fit in one discovery.
+
 ## Plugin configuration
 
 Open **Administration > Plugins > CollectorFleetManager** to set:
 
 | Setting | Purpose |
 | --- | --- |
-| Metrics / Logs data source | Powers the collector health, resources and logs views. |
+| Metrics / Logs data source | Powers the collector health, resources and logs views, and the Discovered hosts tab. |
 | Metrics remote_write URL / Logs push URL | Destinations for the generated self-monitoring pipelines. |
-| Public Grafana URL | The URL shown in `remotecfg` snippets, if collectors reach Grafana by another name. |
+| Public Grafana URL | The URL shown in `remotecfg` snippets and used by network discovery pipelines to report back, if collectors reach Grafana by another name. |
 | Health thresholds | When a silent collector turns to warning, becomes inactive, and is deleted. |
 | Limits | Maximum pipelines and collectors. |
 
@@ -103,6 +156,19 @@ docker compose up --build # Grafana, Prometheus, Loki and two Alloy collectors
 The dev stack provisions the plugin with data sources and self-monitoring endpoints, and starts two
 collectors (`alloy-prod-1`, `alloy-dev-1`) that register on start-up.
 
+To try network discovery, build the SNMP simulator and start the `snmp` profile. It runs three
+simulated devices on the `10.250.0.0/16` lab network that `alloy-prod-1` can reach: `core-sw1`
+(10.250.0.11) and `access-sw2` (10.250.0.12) are LLDP neighbors, and `fw1` (10.250.1.1) is a CDP
+neighbor of `core-sw1` that only a discovery following neighbors finds. Pass a Viewer service
+account token so the collector can report:
+
+```sh
+npm run snmpsim:build
+FLEET_API_TOKEN=<token> docker compose --profile snmp up -d
+```
+
+Then create a discovery for `10.250.0.0/24` with matcher `collector.ID="alloy-prod-1"`.
+
 Protobuf code is generated from `proto/` with [buf](https://buf.build):
 
 ```sh
@@ -111,6 +177,11 @@ buf generate --template buf.gen.ts.yaml   # TypeScript: src/gen
 ```
 
 Run the tests with `go test ./pkg/...` and `npm run test:ci`.
+
+When you deploy a new build to a Grafana server, raise `version` in `package.json` first (for example
+with `npm version patch --no-git-tag-version`). Browsers load the plugin's `module.js` with the plugin
+version as its cache key, so a build that keeps the old version can stay hidden behind the browser
+cache for up to an hour. Lazy-loaded chunks already carry a content hash and need nothing extra.
 
 ## Relationship to Grafana Cloud
 

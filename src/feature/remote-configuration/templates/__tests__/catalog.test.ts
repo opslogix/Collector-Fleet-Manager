@@ -18,6 +18,14 @@ describe('template catalog', () => {
     }
   });
 
+  it('stamps collector_id on every metric a template sends', () => {
+    const withMetrics = CONFIGURATION_TEMPLATES.filter((t) => t.contents.includes('prometheus.remote_write "'));
+    expect(withMetrics.length).toBeGreaterThan(0);
+    for (const t of withMetrics) {
+      expect(t.contents).toContain('external_labels = {"collector_id" = sys.env("FLEET_COLLECTOR_ID")}');
+    }
+  });
+
   it('covers the required integrations', () => {
     for (const id of [
       'otlp-receiver',

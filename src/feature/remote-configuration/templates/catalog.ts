@@ -53,10 +53,17 @@ const ENDPOINT_NOTE = `// The URLs used below are examples only: point them at y
 // Backends behind authentication need an extra block inside endpoint, e.g.
 // basic_auth { username = "..." password = sys.env("...") }`;
 
+/** Environment variable that holds the collector's remotecfg id (see the README's "Connect a collector"). */
+export const COLLECTOR_ID_ENV = 'FLEET_COLLECTOR_ID';
+
+// external_labels stamps collector_id on every series this pipeline sends, so the Discovered hosts
+// tab can tell which collector found each scrape target.
 const promWrite = (label = 'default') => `prometheus.remote_write "${label}" {
   endpoint {
     url = "${PROM_URL}"
   }
+
+  external_labels = {"collector_id" = sys.env("${COLLECTOR_ID_ENV}")}
 }`;
 
 const lokiWrite = (label = 'default') => `loki.write "${label}" {
@@ -380,6 +387,11 @@ discovery.relabel "annotated_pods" {
     source_labels = ["__meta_kubernetes_pod_container_name"]
     target_label  = "container"
   }
+
+  rule {
+    source_labels = ["__meta_kubernetes_pod_node_name"]
+    target_label  = "node"
+  }
 }
 
 prometheus.scrape "pods" {
@@ -405,6 +417,11 @@ discovery.relabel "cadvisor" {
     regex         = "(.+)"
     target_label  = "__metrics_path__"
     replacement   = "/api/v1/nodes/$1/proxy/metrics/cadvisor"
+  }
+
+  rule {
+    source_labels = ["__meta_kubernetes_node_name"]
+    target_label  = "node"
   }
 }
 

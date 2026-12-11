@@ -8,7 +8,9 @@ import { LoadingPlaceholder } from '@grafana/ui';
 
 import { queryClient } from '../../api/queryClient';
 import {
+  DISCOVERED_HOSTS_PATH,
   FLEET_MANAGEMENT_PATH,
+  NETWORK_DEVICES_PATH,
   PLUGIN_BASE_URL,
   RC_CREATE_CONFIGURATION_PATH,
   RC_PIPELINE_HISTORY_DETAIL_PATH,
@@ -22,6 +24,8 @@ import { AppContext } from './AppContext';
 const ManageFleet = lazy(() => import('../fleet/ManageFleet'));
 const CreateConfiguration = lazy(() => import('../remote-configuration/pages/CreateConfiguration'));
 const UpdateConfiguration = lazy(() => import('../remote-configuration/pages/UpdateConfiguration'));
+const DiscoveredHostsPage = lazy(() => import('../discovered-hosts/DiscoveredHostsPage'));
+const NetworkDevicesPage = lazy(() => import('../network-devices/NetworkDevicesPage'));
 const PipelineHistoryDetail = lazy(() => import('../remote-configuration/pages/PipelineHistoryDetail'));
 
 /** Grafana's router basename is not the plugin prefix, so redirect with the absolute path. */
@@ -50,6 +54,8 @@ function App(props: AppRootProps<AppJSONData>) {
             <Route path={`${fm}/${RC_CREATE_CONFIGURATION_PATH}`} element={<CreateConfiguration />} />
             <Route path={`${fm}/${RC_UPDATE_CONFIGURATION_PATH}/:id`} element={<UpdateConfiguration />} />
             <Route path={`${fm}/${RC_PIPELINE_HISTORY_DETAIL_PATH}`} element={<PipelineHistoryDetail />} />
+            <Route path={`/${DISCOVERED_HOSTS_PATH}`} element={<DiscoveredHostsPage />} />
+            <Route path={`/${NETWORK_DEVICES_PATH}/*`} element={<NetworkDevicesPage />} />
             <Route path="*" element={<RedirectToPluginRoute route={`${FLEET_MANAGEMENT_PATH}/fleet-inventory`} />} />
           </Routes>
         </Suspense>
