@@ -1,6 +1,6 @@
 {
   "name": "collectorfleetmanager",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "scripts": {
     "build": "webpack -c ./.config/webpack/webpack.config.ts --env production",
     "dev": "webpack -w -c ./.config/webpack/webpack.config.ts --env development",
@@ -11,6 +11,7 @@
     "lint:fix": "npm run lint -- --fix && prettier --write --list-different .",
     "e2e": "playwright test",
     "server": "docker compose up --build",
+    "snmpsim:build": "cd dev/snmpsim && CGO_ENABLED=0 go build -o bin/snmpsim .",
     "sign": "sign-plugin"
   },
   "author": "Opslogix",

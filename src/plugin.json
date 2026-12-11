@@ -28,8 +28,21 @@
       "name": "Fleet Management",
       "path": "/a/%PLUGIN_ID%/fleet-management",
       "role": "Viewer",
-      "addToNav": true,
-      "defaultNav": true
+      "addToNav": true
+    },
+    {
+      "type": "page",
+      "name": "Discovered hosts",
+      "path": "/a/%PLUGIN_ID%/discovered-hosts",
+      "role": "Viewer",
+      "addToNav": true
+    },
+    {
+      "type": "page",
+      "name": "Network devices",
+      "path": "/a/%PLUGIN_ID%/network-devices",
+      "role": "Viewer",
+      "addToNav": true
     },
     {
       "type": "page",

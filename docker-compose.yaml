@@ -31,10 +31,14 @@ services:
     environment:
       FLEET_COLLECTOR_ID: alloy-prod-1
       FLEET_ENV: production
+      # For network discovery against the simulated devices (profile "snmp").
+      SNMP_COMMUNITY: public
+      FLEET_API_TOKEN: ${FLEET_API_TOKEN:-}
     volumes:
       - ./dev/alloy/config.alloy:/etc/alloy/config.alloy:ro
     ports:
       - 12345:12345
+    networks: [default, lab]
     depends_on: [grafana]
     restart: on-failure
 
@@ -50,3 +54,37 @@ services:
       - 12346:12345
     depends_on: [grafana]
     restart: on-failure
+
+  # Simulated SNMP devices for network discovery: `npm run snmpsim:build`, then
+  # `docker compose --profile snmp up -d`. alloy-prod-1 can reach them on the
+  # lab network. core-sw1 and access-sw2 are LLDP neighbors; fw1 is a CDP
+  # neighbor of core-sw1 outside 10.250.0.0/24, found only by following neighbors.
+  core-sw1:
+    image: grafana/alloy:v1.10.2
+    entrypoint: [/snmpsim, -device, core-sw1]
+    volumes: [./dev/snmpsim/bin/snmpsim:/snmpsim:ro]
+    networks: { lab: { ipv4_address: 10.250.0.11 } }
+    profiles: [snmp]
+    restart: on-failure
+
+  access-sw2:
+    image: grafana/alloy:v1.10.2
+    entrypoint: [/snmpsim, -device, access-sw2]
+    volumes: [./dev/snmpsim/bin/snmpsim:/snmpsim:ro]
+    networks: { lab: { ipv4_address: 10.250.0.12 } }
+    profiles: [snmp]
+    restart: on-failure
+
+  fw1:
+    image: grafana/alloy:v1.10.2
+    entrypoint: [/snmpsim, -device, fw1]
+    volumes: [./dev/snmpsim/bin/snmpsim:/snmpsim:ro]
+    networks: { lab: { ipv4_address: 10.250.1.1 } }
+    profiles: [snmp]
+    restart: on-failure
+
+networks:
+  lab:
+    ipam:
+      config:
+        - subnet: 10.250.0.0/16

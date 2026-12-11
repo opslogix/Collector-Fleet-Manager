@@ -87,7 +87,7 @@ func Open(path string) (*Store, error) {
 	}
 	// SQLite allows one writer; a single connection keeps writes serialized.
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(schema); err != nil {
+	if _, err := db.Exec(schema + networkSchema); err != nil {
 		_ = db.Close()
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
