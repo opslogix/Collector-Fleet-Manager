@@ -6,7 +6,7 @@ require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
 	connectrpc.com/connect v1.21.1
 	github.com/grafana/alloy/syntax v0.1.3
-	github.com/grafana/grafana-plugin-sdk-go v0.303.2
+	github.com/grafana/grafana-plugin-sdk-go v0.303.3
 	github.com/klauspost/compress v1.20.3
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
